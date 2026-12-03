@@ -4,22 +4,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sequential Logic Engine v4.9</title>
+<title>Sequential Logic Engine v5.0</title>
 
 <style>
 :root {
     --bg: #05070a;
-    --panel: rgba(22, 27, 34, 0.8);
+    --panel: rgba(22,27,34,0.8);
     --neon-asc: #00ff95;
     --neon-desc: #00d4ff;
-    --accent: #ffffff;
     --border: rgba(255,255,255,0.1);
     --text-dim: #8b949e;
 }
 
 body {
     font-family: 'Inter','Segoe UI',sans-serif;
-    background-color: var(--bg);
+    background: var(--bg);
     background-image: radial-gradient(circle at 2px 2px,
         rgba(255,255,255,0.05) 1px,transparent 0);
     background-size: 40px 40px;
@@ -96,7 +95,6 @@ input {
 
 input:focus {
     border-color: var(--neon-desc);
-    box-shadow: 0 0 20px rgba(0,212,255,0.15);
 }
 
 #limit {
@@ -209,25 +207,21 @@ sup {
         <p>
             1から9（昇順）および9から1（降順）の数字を連続して使用し、<br>
             四則演算および累乗を組み合わせて指定された数値を導き出す解析エンジン。<br>
-            複数の計算式を保存・表示する機能を搭載。
+            数学的な同値式を正規化し、重複を排除する。
         </p>
     </div>
 
     <h1>Sequential Core</h1>
 
     <div class="input-group">
-        <input type="number" id="target"
-            value="201186" step="1">
+        <input type="number" id="target" value="201186" step="1">
 
         <div>
             <div class="setting-label">MAX SOLUTIONS</div>
-            <input type="number" id="limit"
-                value="5" min="1" max="20" step="1">
+            <input type="number" id="limit" value="5" min="1" max="20">
         </div>
 
-        <button class="solve-btn" onclick="solve()">
-            SOLVE
-        </button>
+        <button class="solve-btn" onclick="solve()">SOLVE</button>
     </div>
 
     <div class="results-wrapper">
@@ -236,24 +230,20 @@ sup {
             <div class="card-label" style="color:var(--neon-asc)">
                 SEQUENCE [1-9]
             </div>
-            <div id="asc-out" class="solution-list">
-                --
-            </div>
+            <div id="asc-out" class="solution-list">--</div>
         </div>
 
         <div class="data-card">
             <div class="card-label" style="color:var(--neon-desc)">
                 SEQUENCE [9-1]
             </div>
-            <div id="desc-out" class="solution-list">
-                --
-            </div>
+            <div id="desc-out" class="solution-list">--</div>
         </div>
 
     </div>
 
     <div id="status-display">
-        LOG: SYSTEM_IDLE // THREADS_READY
+        LOG: SYSTEM_IDLE // READY
     </div>
 
 </div>
@@ -264,7 +254,94 @@ let memo = new Map();
 let MAX_SOLUTIONS = 5;
 
 
-// 複数の式を保存する再帰探索
+// ========================================
+// 数式の正規化
+// ========================================
+
+// 加算・乗算は結合法則と交換法則を適用する。
+// それ以外の演算は順序を維持する。
+
+function makeNode(type, left, right) {
+
+    if (type === 'add' || type === 'mul') {
+
+        let children = [];
+
+        function flatten(node) {
+            if (node.type === type) {
+                node.children.forEach(flatten);
+            } else {
+                children.push(node);
+            }
+        }
+
+        flatten(left);
+        flatten(right);
+
+        // 子要素を正規の順番に並べる
+        children.sort((a, b) => {
+            const ka = JSON.stringify(a);
+            const kb = JSON.stringify(b);
+            return ka < kb ? -1 : ka > kb ? 1 : 0;
+        });
+
+        return {
+            type: type,
+            children: children
+        };
+    }
+
+    // 減算・除算・累乗は順序を保持
+    return {
+        type: type,
+        children: [left, right]
+    };
+}
+
+
+// ========================================
+// 式の登録
+// ========================================
+
+function update(map, val, expr, node) {
+
+    if (!Number.isSafeInteger(val)) return;
+
+    if (!map.has(val)) {
+        map.set(val, []);
+    }
+
+    const expressions = map.get(val);
+    const key = JSON.stringify(node);
+
+    // 正規化した構造で重複判定
+    if (expressions.some(item => item.key === key)) {
+        return;
+    }
+
+    expressions.push({
+        expr: expr,
+        node: node,
+        key: key
+    });
+
+    // 短い式を優先
+    expressions.sort((a, b) => {
+        return a.expr.length - b.expr.length ||
+            a.expr.localeCompare(b.expr);
+    });
+
+    // 保存数制限
+    if (expressions.length > MAX_SOLUTIONS) {
+        expressions.length = MAX_SOLUTIONS;
+    }
+}
+
+
+// ========================================
+// 再帰探索エンジン
+// ========================================
+
 function compute(numbers) {
 
     const key = numbers.join(',');
@@ -273,10 +350,21 @@ function compute(numbers) {
         return memo.get(key);
     }
 
-    let res = new Map();
+    const res = new Map();
 
-    const concatenated = parseInt(numbers.join(''));
-    res.set(concatenated, [numbers.join('')]);
+    // 数字の連結
+    const concatenated = Number(numbers.join(''));
+
+    const leaf = {
+        type: 'number',
+        value: concatenated
+    };
+
+    res.set(concatenated, [{
+        expr: numbers.join(''),
+        node: leaf,
+        key: JSON.stringify(leaf)
+    }]);
 
     for (let i = 1; i < numbers.length; i++) {
 
@@ -289,14 +377,44 @@ function compute(numbers) {
                 for (const le of leftExprs) {
                     for (const re of rightExprs) {
 
-                        update(res, lv + rv, `(${le}+${re})`);
-                        update(res, lv - rv, `(${le}-${re})`);
-                        update(res, lv * rv, `(${le}*${re})`);
+                        const a = le.node;
+                        const b = re.node;
 
+                        // 加算
+                        update(
+                            res,
+                            lv + rv,
+                            `(${le.expr}+${re.expr})`,
+                            makeNode('add', a, b)
+                        );
+
+                        // 減算
+                        update(
+                            res,
+                            lv - rv,
+                            `(${le.expr}-${re.expr})`,
+                            makeNode('sub', a, b)
+                        );
+
+                        // 乗算
+                        update(
+                            res,
+                            lv * rv,
+                            `(${le.expr}*${re.expr})`,
+                            makeNode('mul', a, b)
+                        );
+
+                        // 除算
                         if (rv !== 0 && lv % rv === 0) {
-                            update(res, lv / rv, `(${le}/${re})`);
+                            update(
+                                res,
+                                lv / rv,
+                                `(${le.expr}/${re.expr})`,
+                                makeNode('div', a, b)
+                            );
                         }
 
+                        // 累乗
                         if (rv >= 2 && rv <= 15) {
 
                             if (
@@ -314,7 +432,8 @@ function compute(numbers) {
                                     update(
                                         res,
                                         pv,
-                                        `(${le}^${re})`
+                                        `(${le.expr}^${re.expr})`,
+                                        makeNode('pow', a, b)
                                     );
                                 }
                             }
@@ -331,33 +450,10 @@ function compute(numbers) {
 }
 
 
-// 同じ値に対して複数の式を登録
-function update(map, val, expr) {
+// ========================================
+// 表示処理
+// ========================================
 
-    if (!map.has(val)) {
-        map.set(val, []);
-    }
-
-    const expressions = map.get(val);
-
-    // 重複防止
-    if (expressions.includes(expr)) {
-        return;
-    }
-
-    expressions.push(expr);
-
-    // 短い式を優先して保存
-    expressions.sort((a, b) => a.length - b.length);
-
-    // 保存上限
-    if (expressions.length > MAX_SOLUTIONS) {
-        expressions.length = MAX_SOLUTIONS;
-    }
-}
-
-
-// 表示用HTML
 function format(str) {
 
     if (!str) return '';
@@ -372,7 +468,6 @@ function format(str) {
 }
 
 
-// 解答一覧を表示
 function renderSolutions(elementId, solutions) {
 
     const element = document.getElementById(elementId);
@@ -383,14 +478,14 @@ function renderSolutions(elementId, solutions) {
         return;
     }
 
-    element.innerHTML = solutions.map((expr, index) => {
+    element.innerHTML = solutions.map((item, index) => {
 
         return `
             <div class="solution">
                 <span class="solution-number">
                     SOLUTION ${index + 1}
                 </span>
-                ${format(expr)}
+                ${format(item.expr)}
             </div>
         `;
 
@@ -398,7 +493,10 @@ function renderSolutions(elementId, solutions) {
 }
 
 
+// ========================================
 // メイン処理
+// ========================================
+
 function solve() {
 
     const val = Number(
@@ -412,24 +510,22 @@ function solve() {
     const log = document.getElementById('status-display');
 
     if (!Number.isSafeInteger(val)) {
-        log.innerText = "ERROR: INVALID INTEGER";
+        log.innerText = 'ERROR: INVALID INTEGER';
         return;
     }
 
     if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
-        log.innerText = "ERROR: LIMIT MUST BE 1-20";
+        log.innerText = 'ERROR: LIMIT MUST BE 1-20';
         return;
     }
 
     MAX_SOLUTIONS = limit;
-
     memo.clear();
 
     document.getElementById('asc-out').innerHTML = '--';
     document.getElementById('desc-out').innerHTML = '--';
 
-    log.innerText =
-        "LOG: EXECUTING MULTI-SOLUTION SEARCH...";
+    log.innerText = 'LOG: NORMALIZING EXPRESSIONS...';
 
     setTimeout(() => {
 
