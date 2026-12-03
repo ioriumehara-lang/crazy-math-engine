@@ -1,274 +1,475 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>Sequential Logic Engine v4.8</title>
-    <style>
-        :root {
-            --bg: #05070a;
-            --panel: rgba(22, 27, 34, 0.8);
-            --neon-asc: #00ff95;
-            --neon-desc: #00d4ff;
-            --accent: #ffffff;
-            --border: rgba(255, 255, 255, 0.1);
-            --text-dim: #8b949e;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sequential Logic Engine v4.9</title>
 
-        body {
-            font-family: 'Inter', 'Segoe UI', sans-serif;
-            background-color: var(--bg);
-            background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0);
-            background-size: 40px 40px;
-            color: #fff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-        }
+<style>
+:root {
+    --bg: #05070a;
+    --panel: rgba(22, 27, 34, 0.8);
+    --neon-asc: #00ff95;
+    --neon-desc: #00d4ff;
+    --accent: #ffffff;
+    --border: rgba(255,255,255,0.1);
+    --text-dim: #8b949e;
+}
 
-        .terminal-container {
-            width: 95%;
-            max-width: 900px;
-            background: var(--panel);
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            padding: 40px;
-            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
-            position: relative;
-        }
+body {
+    font-family: 'Inter','Segoe UI',sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 2px 2px,
+        rgba(255,255,255,0.05) 1px,transparent 0);
+    background-size: 40px 40px;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+}
 
-        /* サイト説明セクション */
-        .manual-section {
-            text-align: center;
-            margin-bottom: 40px;
-            padding-bottom: 30px;
-            border-bottom: 1px solid var(--border);
-        }
+.terminal-container {
+    width: 95%;
+    max-width: 1000px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 35px;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+}
 
-        .manual-section p {
-            font-size: 0.85rem;
-            color: var(--text-dim);
-            line-height: 1.8;
-            max-width: 600px;
-            margin: 0 auto;
-            letter-spacing: 0.5px;
-        }
+.manual-section {
+    text-align: center;
+    margin-bottom: 35px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid var(--border);
+}
 
-        .manual-tag {
-            display: inline-block;
-            padding: 2px 8px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 4px;
-            color: var(--accent);
-            font-size: 0.75rem;
-            margin-bottom: 15px;
-        }
+.manual-section p {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    line-height: 1.8;
+}
 
-        h1 {
-            text-align: center;
-            font-weight: 200;
-            letter-spacing: 10px;
-            margin: 20px 0 40px 0;
-            color: var(--accent);
-            text-transform: uppercase;
-            font-size: 1.5rem;
-        }
+.manual-tag {
+    display: inline-block;
+    padding: 3px 9px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    margin-bottom: 15px;
+}
 
-        .input-group {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 60px;
-        }
+h1 {
+    text-align: center;
+    font-weight: 200;
+    letter-spacing: 9px;
+    margin: 20px 0 35px;
+    font-size: 1.5rem;
+}
 
-        input {
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            color: #fff;
-            padding: 15px 25px;
-            font-size: 1.8rem;
-            width: 260px;
-            text-align: center;
-            outline: none;
-            transition: 0.4s;
-            font-weight: 300;
-        }
+.input-group {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 35px;
+}
 
-        input:focus {
-            border-color: var(--neon-desc);
-            box-shadow: 0 0 30px rgba(0, 212, 255, 0.15);
-        }
+input {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: white;
+    padding: 14px;
+    font-size: 1.5rem;
+    width: 220px;
+    text-align: center;
+    outline: none;
+}
 
-        .solve-btn {
-            background: none;
-            border: 1px solid var(--neon-asc);
-            color: var(--neon-asc);
-            border-radius: 16px;
-            padding: 0 35px;
-            height: 60px;
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: bold;
-            transition: 0.3s;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            white-space: nowrap;
-        }
+input:focus {
+    border-color: var(--neon-desc);
+    box-shadow: 0 0 20px rgba(0,212,255,0.15);
+}
 
-        .solve-btn:hover {
-            background: var(--neon-asc);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-asc);
-        }
+#limit {
+    width: 75px;
+    font-size: 1.1rem;
+}
 
-        .results-wrapper {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-        }
+.solve-btn {
+    background: none;
+    border: 1px solid var(--neon-asc);
+    color: var(--neon-asc);
+    border-radius: 14px;
+    padding: 0 30px;
+    height: 55px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
 
-        .data-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 30px;
-            text-align: center;
-        }
+.solve-btn:hover {
+    background: var(--neon-asc);
+    color: black;
+    box-shadow: 0 0 20px var(--neon-asc);
+}
 
-        .card-label {
-            font-size: 0.65rem;
-            letter-spacing: 3px;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-            opacity: 0.5;
-        }
+.setting-label {
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    text-align: center;
+}
 
-        .formula-output {
-            font-size: 1.4rem;
-            font-family: 'Consolas', monospace;
-            color: #fff;
-            min-height: 1.5em;
-            word-break: break-all;
-        }
+.results-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
 
-        sup { color: var(--neon-desc); font-weight: bold; }
+.data-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    text-align: center;
+    min-width: 0;
+}
 
-        #status-display {
-            margin-top: 40px;
-            text-align: center;
-            font-size: 0.7rem;
-            font-family: monospace;
-            color: #8b949e;
-            opacity: 0.4;
-        }
-    </style>
+.card-label {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    margin-bottom: 18px;
+    opacity: 0.7;
+}
+
+.solution-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+.solution {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 8px;
+    font-size: 1.05rem;
+    font-family: Consolas, monospace;
+    word-break: break-all;
+    line-height: 1.6;
+}
+
+.solution-number {
+    display: block;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+}
+
+sup {
+    color: var(--neon-desc);
+    font-weight: bold;
+}
+
+#status-display {
+    margin-top: 30px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-family: monospace;
+    color: var(--text-dim);
+}
+
+@media(max-width:650px) {
+    .results-wrapper {
+        grid-template-columns: 1fr;
+    }
+    .terminal-container {
+        padding: 20px;
+    }
+}
+</style>
 </head>
+
 <body>
 
 <div class="terminal-container">
+
     <div class="manual-section">
         <div class="manual-tag">SYSTEM INFORMATION</div>
         <p>
-            本システムは、1から9（昇順）および9から1（降順）の数字を連続して使用し、<br>
-            四則演算および累乗（^）を組み合わせて指定された数値を導き出す解析エンジンです。<br>
-            201186などの巨大数にも対応した高精度な再帰探索アルゴリズムを搭載しています。
+            1から9（昇順）および9から1（降順）の数字を連続して使用し、<br>
+            四則演算および累乗を組み合わせて指定された数値を導き出す解析エンジン。<br>
+            複数の計算式を保存・表示する機能を搭載。
         </p>
     </div>
 
     <h1>Sequential Core</h1>
-    
+
     <div class="input-group">
-        <input type="number" id="target" value="201186" autocomplete="off">
-        <button class="solve-btn" onclick="solve()">SOLVE</button>
+        <input type="number" id="target"
+            value="201186" step="1">
+
+        <div>
+            <div class="setting-label">MAX SOLUTIONS</div>
+            <input type="number" id="limit"
+                value="5" min="1" max="20" step="1">
+        </div>
+
+        <button class="solve-btn" onclick="solve()">
+            SOLVE
+        </button>
     </div>
 
     <div class="results-wrapper">
+
         <div class="data-card">
-            <div class="card-label" style="color: var(--neon-asc)">Sequence [1-9]</div>
-            <div id="asc-out" class="formula-output">--</div>
+            <div class="card-label" style="color:var(--neon-asc)">
+                SEQUENCE [1-9]
+            </div>
+            <div id="asc-out" class="solution-list">
+                --
+            </div>
         </div>
+
         <div class="data-card">
-            <div class="card-label" style="color: var(--neon-desc)">Sequence [9-1]</div>
-            <div id="desc-out" class="formula-output">--</div>
+            <div class="card-label" style="color:var(--neon-desc)">
+                SEQUENCE [9-1]
+            </div>
+            <div id="desc-out" class="solution-list">
+                --
+            </div>
         </div>
+
     </div>
 
-    <div id="status-display">LOG: SYSTEM_IDLE // THREADS_READY</div>
+    <div id="status-display">
+        LOG: SYSTEM_IDLE // THREADS_READY
+    </div>
+
 </div>
 
 <script>
-const memo = new Map();
 
+let memo = new Map();
+let MAX_SOLUTIONS = 5;
+
+
+// 複数の式を保存する再帰探索
 function compute(numbers) {
+
     const key = numbers.join(',');
-    if (memo.has(key)) return memo.get(key);
+
+    if (memo.has(key)) {
+        return memo.get(key);
+    }
 
     let res = new Map();
-    res.set(parseInt(numbers.join('')), numbers.join(''));
+
+    const concatenated = parseInt(numbers.join(''));
+    res.set(concatenated, [numbers.join('')]);
 
     for (let i = 1; i < numbers.length; i++) {
+
         const lefts = compute(numbers.slice(0, i));
         const rights = compute(numbers.slice(i));
 
-        for (const [lv, le] of lefts) {
-            for (const [rv, re] of rights) {
-                update(res, lv + rv, `(${le}+${re})`);
-                update(res, lv - rv, `(${le}-${re})`);
-                update(res, lv * rv, `(${le}*${re})`);
-                if (rv !== 0 && lv % rv === 0) update(res, lv / rv, `(${le}/${re})`);
+        for (const [lv, leftExprs] of lefts) {
+            for (const [rv, rightExprs] of rights) {
 
-                if (rv >= 2 && rv <= 15) {
-                    if ((lv >= 2 && lv <= 100) || (lv > 100 && rv <= 3)) {
-                        const pv = Math.pow(lv, rv);
-                        if (Number.isSafeInteger(pv) && pv > 0 && pv < 50000000) {
-                            update(res, pv, `(${le}^${re})`);
+                for (const le of leftExprs) {
+                    for (const re of rightExprs) {
+
+                        update(res, lv + rv, `(${le}+${re})`);
+                        update(res, lv - rv, `(${le}-${re})`);
+                        update(res, lv * rv, `(${le}*${re})`);
+
+                        if (rv !== 0 && lv % rv === 0) {
+                            update(res, lv / rv, `(${le}/${re})`);
                         }
+
+                        if (rv >= 2 && rv <= 15) {
+
+                            if (
+                                (lv >= 2 && lv <= 100) ||
+                                (lv > 100 && rv <= 3)
+                            ) {
+
+                                const pv = Math.pow(lv, rv);
+
+                                if (
+                                    Number.isSafeInteger(pv) &&
+                                    pv > 0 &&
+                                    pv < 50000000
+                                ) {
+                                    update(
+                                        res,
+                                        pv,
+                                        `(${le}^${re})`
+                                    );
+                                }
+                            }
+                        }
+
                     }
                 }
             }
         }
     }
+
     memo.set(key, res);
     return res;
 }
 
+
+// 同じ値に対して複数の式を登録
 function update(map, val, expr) {
-    if (!map.has(val) || expr.length < map.get(val).length) map.set(val, expr);
+
+    if (!map.has(val)) {
+        map.set(val, []);
+    }
+
+    const expressions = map.get(val);
+
+    // 重複防止
+    if (expressions.includes(expr)) {
+        return;
+    }
+
+    expressions.push(expr);
+
+    // 短い式を優先して保存
+    expressions.sort((a, b) => a.length - b.length);
+
+    // 保存上限
+    if (expressions.length > MAX_SOLUTIONS) {
+        expressions.length = MAX_SOLUTIONS;
+    }
 }
 
-function solve() {
-    const val = parseInt(document.getElementById('target').value);
-    const log = document.getElementById('status-display');
-    if (isNaN(val)) return;
 
-    log.innerText = "LOG: EXECUTING_RECURSIVE_DESCENT_SEARCH...";
-    memo.clear(); 
+// 表示用HTML
+function format(str) {
+
+    if (!str) return '';
+
+    let s = str.startsWith('(') && str.endsWith(')')
+        ? str.slice(1, -1)
+        : str;
+
+    return s
+        .replace(/\^(\d+)/g, '<sup>$1</sup>')
+        .replace(/\^(\([^)]+\))/g, '<sup>$1</sup>');
+}
+
+
+// 解答一覧を表示
+function renderSolutions(elementId, solutions) {
+
+    const element = document.getElementById(elementId);
+
+    if (!solutions || solutions.length === 0) {
+        element.innerHTML =
+            '<div style="opacity:0.25">NULL</div>';
+        return;
+    }
+
+    element.innerHTML = solutions.map((expr, index) => {
+
+        return `
+            <div class="solution">
+                <span class="solution-number">
+                    SOLUTION ${index + 1}
+                </span>
+                ${format(expr)}
+            </div>
+        `;
+
+    }).join('');
+}
+
+
+// メイン処理
+function solve() {
+
+    const val = Number(
+        document.getElementById('target').value
+    );
+
+    const limit = Number(
+        document.getElementById('limit').value
+    );
+
+    const log = document.getElementById('status-display');
+
+    if (!Number.isSafeInteger(val)) {
+        log.innerText = "ERROR: INVALID INTEGER";
+        return;
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+        log.innerText = "ERROR: LIMIT MUST BE 1-20";
+        return;
+    }
+
+    MAX_SOLUTIONS = limit;
+
+    memo.clear();
+
+    document.getElementById('asc-out').innerHTML = '--';
+    document.getElementById('desc-out').innerHTML = '--';
+
+    log.innerText =
+        "LOG: EXECUTING MULTI-SOLUTION SEARCH...";
 
     setTimeout(() => {
-        const asc = compute([1,2,3,4,5,6,7,8,9]).get(val);
-        const desc = compute([9,8,7,6,5,4,3,2,1]).get(val);
 
-        document.getElementById('asc-out').innerHTML = format(asc);
-        document.getElementById('desc-out').innerHTML = format(desc);
-        log.innerText = "LOG: SEARCH_COMPLETE // RESULTS_RENDERED";
+        const start = performance.now();
+
+        const asc = compute(
+            [1,2,3,4,5,6,7,8,9]
+        ).get(val);
+
+        const desc = compute(
+            [9,8,7,6,5,4,3,2,1]
+        ).get(val);
+
+        const elapsed = performance.now() - start;
+
+        renderSolutions('asc-out', asc);
+        renderSolutions('desc-out', desc);
+
+        const ascCount = asc ? asc.length : 0;
+        const descCount = desc ? desc.length : 0;
+
+        log.innerText =
+            `LOG: COMPLETE // ASC: ${ascCount}` +
+            ` // DESC: ${descCount}` +
+            ` // TIME: ${elapsed.toFixed(2)}ms`;
+
     }, 50);
 }
 
-function format(str) {
-    if (!str) return '<span style="opacity:0.2">NULL</span>';
-    let s = str.startsWith('(') && str.endsWith(')') ? str.slice(1, -1) : str;
-    return s.replace(/\^(\d+)/g, '<sup>$1</sup>').replace(/\^(\([^)]+\))/g, '<sup>$1</sup>');
-}
 
-document.getElementById('target').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') solve();
-});
+document.getElementById('target')
+    .addEventListener('keydown', e => {
+        if (e.key === 'Enter') solve();
+    });
+
+document.getElementById('limit')
+    .addEventListener('keydown', e => {
+        if (e.key === 'Enter') solve();
+    });
+
 </script>
 </body>
 </html>
